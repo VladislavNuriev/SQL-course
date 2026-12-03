@@ -50,15 +50,22 @@
 |----------|----------|------|-----------|
 | app_user | user_id, email, full_name, role, created_at | user_id | суррогатный |
 | room | room_id, code, capacity, price_per_hour, is_active | room_id | суррогатный |
+| tariff | tariff_id, name, multiplier | tariff_id | суррогатный |
+| room_tariff | room_id, tariff_id, valid_from | (room_id, tariff_id) | составной (суррогатный не нужен) |
 | booking | booking_id, room_id, user_id, time_range, status, total_price, created_at | booking_id | суррогатный |
 | payment | payment_id, booking_id, amount, paid_at, status | payment_id | суррогатный |
 
+Альтернативные ключи: `app_user.email`, `room.code`, `tariff.name`.
+
 ## Связи и кардинальности
 
-- `app_user` 1:N `booking` — клиент создаёт много броней; `user_id NOT NULL`.
-- `room` 1:N `booking` — комната имеет много броней; `room_id NOT NULL`.
-- `booking` 1:1 `payment` — у брони максимум один платёж; участие в `payment` необязательно (до оплаты).
-- M:N между `app_user` и `room` реализуется через `booking`.
+- `app_user` 1:N `booking` — клиент создаёт много броней; `booking.user_id NOT NULL`.
+- `room` 1:N `booking` — комната имеет много броней; `booking.room_id NOT NULL`.
+- `booking` 1:1 `payment` — у брони максимум один успешный платёж; участие в `payment` необязательно (бронь может быть до оплаты).
+- `room` M:N `tariff` через `room_tariff` — у комнаты может быть несколько тарифов, тариф применяется к нескольким комнатам; PK `room_tariff` = (`room_id`, `tariff_id`), `valid_from` — дата начала действия.
+- `room_tariff` — ассоциативная (промежуточная) таблица для M:N; `ON DELETE CASCADE` со стороны `room`, `ON DELETE RESTRICT` со стороны `tariff`.
+
+**Почему нет прямой M:N между `app_user` и `room`:** связь `app_user`–`room` типа M:N реализуется через ассоциативную сущность `booking`, несущую собственные атрибуты брони (`time_range`, `status`, `total_price`), поэтому это не чистая промежуточная таблица, а полноценная сущность.
 
 ## Бизнес-правила и ограничения
 
